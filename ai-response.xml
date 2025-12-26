@@ -1,0 +1,408 @@
+import React, { Suspense } from 'react';
+import { Icons } from './components/Icons';
+import OpportunityCard from './components/OpportunityCard';
+import OpportunityDetail from './components/OpportunityDetail';
+import AIConsultant from './components/AIConsultant';
+import CookieBanner from './components/CookieBanner';
+import Footer from './components/Footer';
+
+// Lazy loading
+import AdminDashboard from './components/AdminDashboard';
+import Imprint from './components/Imprint';
+import PrivacyPolicy from './components/PrivacyPolicy';
+import Terms from './components/Terms';
+import Sitemap from './components/Sitemap';
+import PayoutSettings from './components/PayoutSettings';
+
+import { OpportunityType } from './types';
+import { useLanguage } from './contexts/LanguageContext';
+import { useApp } from './contexts/AppContext';
+
+function App() {
+  const { t, language, setLanguage } = useLanguage();
+  const { 
+      isSubscribed, setIsSubscribed, 
+      currentView, handleNavigate, 
+      filters, setFilters, 
+      allOpportunities, selectedOpportunityId 
+  } = useApp();
+  
+  const [showLangMenu, setShowLangMenu] = React.useState(false);
+
+  // Logic für Home/Archiv Listen
+  const today = new Date();
+  today.setHours(0,0,0,0);
+  
+  const sorted = [...allOpportunities].sort((a, b) => new Date(a.deadline).getTime() - new Date(b.deadline).getTime());
+  const future = sorted.filter(opp => new Date(opp.deadline) >= today);
+  const past = sorted.filter(opp => new Date(opp.deadline) < today).sort((a, b) => new Date(b.deadline).getTime() - new Date(a.deadline).getTime()); 
+  
+  const listToFilter = currentView === 'archive' ? past : future;
+
+  const filteredList = listToFilter.filter(opp => {
+    const matchesType = filters.type === 'Alle' || opp.type === filters.type;
+    const matchesSearch = opp.title.toLowerCase().includes(filters.search.toLowerCase()) || opp.tags.some(t => t.toLowerCase().includes(filters.search.toLowerCase()));
+    return matchesType && matchesSearch;
+  });
+
+  const selectedOpportunity = allOpportunities.find(o => o.id === selectedOpportunityId);
+  const handleSubscribe = () => { setIsSubscribed(true); localStorage.setItem('kunstkalender_is_subscribed', 'true'); };
+
+  const renderContent = () => {
+      switch (currentView) {
+          case 'detail':
+              return selectedOpportunity ? (
+                <OpportunityDetail data={selectedOpportunity} onBack={() => handleNavigate('home')} isLocked={!isSubscribed && selectedOpportunity.isPremium} onSubscribe={handleSubscribe} />
+              ) : null;
+          case 'admin': return <AdminDashboard onBack={() => handleNavigate('home')} onUpdate={() => {}} />;
+          case 'imprint': return <Imprint onBack={() => handleNavigate('home')} />;
+          case 'privacy': return <PrivacyPolicy onBack={() => handleNavigate('home')} />;
+          case 'terms': return <Terms onBack={() => handleNavigate('home')} />;
+          case 'sitemap': return <Sitemap onNavigate={handleNavigate} isSubscribed={isSubscribed} />;
+          case 'settings': return <PayoutSettings onBack={() => handleNavigate('home')} />;
+
+          case 'home':
+          case 'archive':
+          default:
+              return (
+                <>
+                    {/* Hero Section - Wird ausgeblendet, wenn Filter aktiv sind */}
+                    {currentView === 'home' && filters.type === 'Alle' && !filters.search && (
+                        <div className="mb-12 text-center animate-fade-in">
+                            <span className="inline-block py-1 px-3 rounded-full bg-accent-gold/10 text-accent-gold text-xs font-bold uppercase tracking-widest mb-6 border border-accent-gold/20">{t.hero.badge}</span>
+                            <h1 className="font-serif text-4xl font-bold leading-tight md:text-6xl text-art-900 mb-6 tracking-tight max-w-5xl mx-auto">{t.hero.title_start} <span className="text-transparent bg-clip-text bg-gradient-to-r from-accent-gold to-yellow-600">{t.hero.title_highlight}</span> {t.hero.title_end}</h1>
+                            <p className="text-art-500 max-w-2xl mx-auto text-lg mb-8">{t.hero.subtitle}</p>
+                        </div>
+                    )}
+
+                    {/* AI Consultant - Jetzt IMMER sichtbar */}
+                    <div className="mb-12">
+                        <AIConsultant />
+                    </div>
+                    
+                    <div className="flex justify-center mb-8 gap-4">
+                        <button onClick={() => handleNavigate('home')} className={`pb-2 text-sm font-bold uppercase tracking-wider transition-all border-b-2 ${currentView === 'home' ? 'border-art-900 text-art-900' : 'border-transparent text-art-400 hover:text-art-600'}`}>{t.header.current}</button>
+                        <button onClick={() => handleNavigate('archive')} className={`pb-2 text-sm font-bold uppercase tracking-wider transition-all border-b-2 ${currentView === 'archive' ? 'border-art-900 text-art-900' : 'border-transparent text-art-400 hover:text-art-600'}`}>{t.header.archive}</button>
+                    </div>
+
+                    {/* Filter Tabs */}
+                    <div className="flex gap-2 overflow-x-auto pb-4 mb-8 scrollbar-hide justify-center md:justify-start">
+                         <button onClick={() => setFilters(p => ({...p, type: 'Alle'}))} className={`px-4 py-2 rounded-xl text-sm font-bold transition-all ${filters.type === 'Alle' ? 'bg-art-900 text-white shadow-lg' : 'bg-white border border-art-200 text-art-600 hover:bg-art-50'}`}>{t.filters.all}</button>
+                         {Object.values(OpportunityType).map(type => (
+                             <button key={type} onClick={() => setFilters(p => ({...p, type}))} className={`px-4 py-2 rounded-xl text-sm font-bold whitespace-nowrap transition-all ${filters.type === type ? 'bg-art-900 text-white shadow-lg' : 'bg-white border border-art-200 text-art-600 hover:bg-art-50'}`}>{t.types[type]}</button>
+                         ))}
+                    </div>
+                    
+                    {filteredList.length > 0 ? (
+                        <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3 auto-rows-fr">
+                            {filteredList.map((opp) => {
+                                return (
+                                    <div 
+                                        key={opp.id} 
+                                        onClick={() => handleNavigate('detail', opp.id)} 
+                                        className="h-full col-span-1"
+                                    >
+                                        <OpportunityCard data={opp} locked={!isSubscribed && opp.isPremium} onSubscribe={handleSubscribe}/>
+                                    </div>
+                                );
+                            })}
+                        </div>
+                    ) : (
+                        <div className="text-center py-20 bg-white rounded-3xl border border-dashed border-art-200">
+                            <Icons.Search className="h-12 w-12 text-art-300 mx-auto mb-4" />
+                            <h3 className="font-bold text-art-900 text-lg">{t.filters.noResults}</h3>
+                            <button onClick={() => setFilters(p => ({...p, type: 'Alle', search: ''}))} className="mt-4 text-accent-gold font-bold text-sm hover:underline">{t.filters.reset}</button>
+                        </div>
+                    )}
+                </>
+              );
+      }
+  };
+
+  return (
+    <div className="min-h-screen font-sans text-art-900 bg-[#f9fafb] flex flex-col">
+       <header className="sticky top-0 z-50 border-b border-white/40 bg-white/80 backdrop-blur-xl transition-all">
+        <div className="mx-auto flex h-20 max-w-7xl items-center justify-between px-6">
+          <button onClick={() => handleNavigate('home')} className="flex items-center gap-3 group">
+            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-art-900 text-white shadow-lg group-hover:scale-105 transition-transform"><span className="font-serif text-xl font-bold">K</span></div>
+            <span className="font-serif text-xl font-bold tracking-tight text-art-900">Kunstpreiskalender<span className="text-accent-gold">.de</span></span>
+          </button>
+          
+          <div className="flex items-center gap-4">
+             <button onClick={() => handleNavigate('settings')} className="hidden md:block text-sm font-medium text-art-500 hover:text-art-900">{t.header.settings}</button>
+             <div className="relative">
+                 <button onClick={() => setShowLangMenu(!showLangMenu)} className="font-bold text-xs uppercase bg-art-100 px-2 py-1 rounded hover:bg-art-200 transition-colors flex items-center gap-1">
+                    {language} <Icons.ArrowRight className={`h-3 w-3 transition-transform ${showLangMenu ? 'rotate-90' : 'rotate-0'}`} />
+                 </button>
+                 {showLangMenu && (
+                    <div className="absolute top-full right-0 mt-2 bg-white p-1 shadow-xl border border-art-100 rounded-lg flex flex-col min-w-[80px] animate-fade-in">
+                        {['de','en','fr'].map(l => (
+                            <button key={l} onClick={() => {setLanguage(l as any); setShowLangMenu(false)}} className={`p-2 text-left hover:bg-art-50 rounded text-xs font-bold uppercase ${language === l ? 'text-accent-gold' : 'text-art-700'}`}>{l}</button>
+                        ))}
+                    </div>
+                 )}
+             </div>
+             {!isSubscribed && <button onClick={handleSubscribe} className="rounded-full bg-art-900 px-6 py-2.5 text-sm font-medium text-white shadow-lg hover:bg-art-800 transition-all">{t.header.subscribe}</button>}
+          </div>
+        </div>
+      </header>
+
+      <main className="mx-auto max-w-7xl px-6 py-12 w-full flex-1">
+        <Suspense fallback={<div className="flex justify-center py-20"><Icons.Loader2 className="h-8 w-8 animate-spin text-art-400" /></div>}>
+            {renderContent()}
+        </Suspense>
+      </main>
+
+      <Footer onNavigate={handleNavigate} />
+      <CookieBanner />
+    </div>
+  );
+}
+
+export default App;
+import React, { useState } from 'react';
+import { Opportunity, OpportunityType } from '../types';
+import { Icons } from './Icons';
+import { useLanguage } from '../contexts/LanguageContext';
+
+interface Props {
+  data: Opportunity;
+  locked: boolean;
+  onSubscribe: () => void;
+}
+
+const OpportunityCard: React.FC<Props> = ({ data, locked, onSubscribe }) => {
+  const { t, language } = useLanguage();
+  const [copied, setCopied] = useState(false);
+  
+  // Datum Logik
+  const deadlineDate = new Date(data.deadline);
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  
+  const [y, m, d] = data.deadline.split('-').map(Number);
+  const localDeadline = new Date(y, m - 1, d);
+  
+  const isPast = localDeadline < today;
+  
+  // Dringlichkeit
+  const now = new Date();
+  const diffTime = Math.abs(deadlineDate.getTime() - now.getTime());
+  const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+  const isUrgent = diffDays < 14 && !isPast;
+
+  // Datumsformatierung
+  const day = deadlineDate.getDate();
+  const month = deadlineDate.toLocaleDateString(language === 'de' ? 'de-DE' : language === 'en' ? 'en-US' : 'fr-FR', { month: 'short' }).toUpperCase();
+  const year = deadlineDate.getFullYear();
+  
+  const translatedType = t.types[data.type] || data.type;
+  
+  // --- DESIGN THEMES ---
+  const getTypeConfig = (type: OpportunityType) => {
+    switch (type) {
+        case OpportunityType.COMPETITION:
+             return {
+                wrapperClass: "bg-white border-indigo-100 hover:border-indigo-300",
+                badge: "bg-indigo-50 text-indigo-700 border-indigo-100",
+                icon: "text-indigo-500",
+                moneyColor: "text-indigo-700",
+                dateBox: "bg-white border-art-100 text-art-900",
+                dateLabel: "text-art-500",
+                leftAccent: "border-l-0"
+            };
+        case OpportunityType.ART_PRIZE:
+            return {
+                wrapperClass: "bg-white border-emerald-100 hover:border-emerald-300 hover:shadow-emerald-100/50",
+                badge: "bg-emerald-100 text-emerald-800 border-emerald-200",
+                icon: "text-emerald-600",
+                moneyColor: "text-emerald-700",
+                dateBox: "bg-white border-emerald-100 text-emerald-900",
+                dateLabel: "text-emerald-500",
+                leftAccent: "border-l-0"
+            };
+        case OpportunityType.RESIDENCY:
+            return {
+                wrapperClass: "bg-white border-blue-100 hover:border-blue-300",
+                badge: "bg-blue-50 text-blue-700 border-blue-100",
+                icon: "text-blue-500",
+                moneyColor: "text-blue-700",
+                dateBox: "bg-white border-art-100 text-art-900",
+                dateLabel: "text-art-500",
+                leftAccent: "border-l-0"
+            };
+        case OpportunityType.SCHOLARSHIP:
+            return {
+                wrapperClass: "bg-white border-sky-100 hover:border-sky-300",
+                badge: "bg-sky-50 text-sky-700 border-sky-100",
+                icon: "text-sky-500",
+                moneyColor: "text-sky-700",
+                dateBox: "bg-white border-art-100 text-art-900",
+                dateLabel: "text-art-500",
+                leftAccent: "border-l-0"
+            };
+        default:
+            return {
+                wrapperClass: "bg-white border-art-200 hover:border-art-300",
+                badge: "bg-gray-100 text-gray-700 border-gray-200",
+                icon: "text-gray-400",
+                moneyColor: "text-art-700",
+                dateBox: "bg-white border-art-100 text-art-900",
+                dateLabel: "text-art-500",
+                leftAccent: "border-l-0"
+            };
+    }
+  };
+
+  const theme = getTypeConfig(data.type);
+
+  const handleCopy = (e: React.MouseEvent) => {
+    e.stopPropagation();
+    const text = `${data.title}\n${data.organizer}\nLink: ${data.url || ''}`;
+    navigator.clipboard.writeText(text);
+    setCopied(true);
+    setTimeout(() => setCopied(false), 2000);
+  };
+
+  // --- LOCKED STATE (Premium) ---
+  if (locked) {
+    return (
+      <div 
+        onClick={(e) => { e.stopPropagation(); onSubscribe(); }}
+        className="group relative h-full flex flex-col rounded-xl border border-art-200 bg-white shadow-sm hover:shadow-lg transition-all cursor-pointer overflow-hidden"
+      >
+        <div className="absolute top-3 right-3 z-20">
+             <div className="bg-art-900 text-white text-[10px] font-bold px-2 py-1 rounded flex items-center gap-1 shadow-sm">
+                 <Icons.Lock className="h-3 w-3 text-accent-gold" /> Premium
+             </div>
+        </div>
+
+        <div className="p-6 flex-1 relative flex flex-col">
+           <div className="flex gap-5 opacity-30 blur-[4px] select-none filter grayscale-[0.8] flex-1">
+               <div className="flex flex-col items-center w-[60px] pt-1 space-y-2">
+                    <div className="h-8 w-10 bg-art-400 rounded"></div>
+                    <div className="h-4 w-8 bg-art-300 rounded"></div>
+               </div>
+               <div className="flex-1 space-y-4">
+                    <div className="h-6 w-3/4 bg-art-800 rounded"></div>
+                    <div className="h-4 w-1/2 bg-art-400 rounded"></div>
+                    <div className="h-4 w-1/3 bg-art-300 rounded mt-4"></div>
+               </div>
+           </div>
+           
+           <div className="absolute inset-0 z-10 flex flex-col items-center justify-center bg-white/60 backdrop-blur-[1px]">
+                <div className="bg-white p-5 rounded-xl shadow-xl border border-art-100 text-center transform transition-transform group-hover:scale-105">
+                    <div className="mx-auto h-10 w-10 rounded-full bg-art-50 flex items-center justify-center mb-2">
+                        <Icons.Lock className="h-5 w-5 text-art-900" />
+                    </div>
+                    <h3 className="font-bold text-art-900 text-sm mb-1">{t.card.premium}</h3>
+                    <button className="text-xs font-bold text-white bg-art-900 px-4 py-2 rounded-lg mt-2 hover:bg-art-800 transition-colors flex items-center gap-1 mx-auto">
+                        {t.card.unlock} <Icons.ArrowRight className="h-3 w-3" />
+                    </button>
+                </div>
+           </div>
+        </div>
+      </div>
+    );
+  }
+
+  // Visual calculation for progress bar
+  const progressPercent = Math.max(5, Math.min(100, (diffDays / 60) * 100));
+
+  return (
+    <div className={`group relative flex flex-col h-full rounded-xl border transition-all duration-300 overflow-hidden cursor-pointer ${isPast ? 'bg-white border-art-100 opacity-75' : `${theme.wrapperClass} ${theme.leftAccent}`}`}>
+       
+       <button 
+        onClick={handleCopy}
+        className="absolute top-3 right-3 p-1.5 rounded-lg text-art-400 hover:text-art-900 hover:bg-art-50 transition-all z-20 opacity-0 group-hover:opacity-100 bg-white/80 backdrop-blur-sm"
+        title={t.card.copy}
+       >
+         {copied ? <Icons.Check className="h-4 w-4 text-green-500" /> : <Icons.Copy className="h-4 w-4" />}
+       </button>
+
+       <div className="flex flex-1 p-5 gap-4">
+        
+        {/* Date Box */}
+        <div className="flex-shrink-0 flex flex-col items-center pt-1">
+            <div className={`flex flex-col items-center justify-center w-[54px] h-[58px] rounded-xl border shadow-sm ${isPast ? 'bg-art-50 border-art-100 text-art-400' : theme.dateBox}`}>
+                <span className={`text-[9px] font-bold uppercase tracking-wider mb-[-2px] ${isPast ? 'text-art-400' : theme.dateLabel}`}>{month}</span>
+                <span className={`text-xl font-serif font-bold leading-none my-0.5 ${isUrgent && !isPast ? 'text-red-500' : ''}`}>{day}</span>
+                <span className={`text-[9px] ${isPast ? 'text-art-400' : theme.dateLabel}`}>{year}</span>
+            </div>
+            {isUrgent && (
+                <div className="mt-2 text-[8px] font-bold text-red-600 text-center uppercase tracking-wider flex justify-center items-center gap-1 bg-red-50 px-1.5 py-0.5 rounded-full border border-red-100 animate-pulse">
+                    <Icons.Clock className="h-2.5 w-2.5" /> {t.card.urgent}
+                </div>
+            )}
+        </div>
+
+        {/* Content */}
+        <div className="flex flex-col flex-1 min-w-0">
+            
+            {/* Meta Row */}
+            <div className="flex justify-between items-start mb-2.5 gap-2">
+                <span className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-[10px] font-bold uppercase tracking-wide border ${theme.badge}`}>
+                    {translatedType}
+                </span>
+
+                {data.entryFee && (
+                    <span className="flex-shrink-0 flex items-center gap-1 text-[10px] font-bold text-art-500 bg-white px-2 py-1 rounded border border-art-100 shadow-sm" title={`Gebühr: ${data.entryFee}`}>
+                        <Icons.CreditCard className="h-3 w-3 text-art-400" /> {data.entryFee}
+                    </span>
+                )}
+            </div>
+
+            {/* Title & Organizer */}
+            <div className="mb-2">
+                <h3 className="font-serif text-[18px] font-bold text-art-900 leading-snug group-hover:text-accent-blue transition-colors mb-1 line-clamp-2" title={data.title}>
+                    {data.title}
+                </h3>
+                <div className="text-xs font-semibold text-art-500 uppercase tracking-wide truncate flex items-center gap-1">
+                   {data.type === OpportunityType.COMPETITION && <Icons.Award className="h-3 w-3 text-indigo-500"/>}
+                   {data.organizer}
+                </div>
+            </div>
+
+            <p className="text-xs text-art-600 leading-relaxed mb-4 line-clamp-2">
+                {data.description}
+            </p>
+
+            {/* Key Facts / Footer Grid */}
+            <div className="mt-auto flex items-end justify-between border-t border-dashed border-art-200/60 pt-3 gap-2">
+                 
+                 {/* Left: Location */}
+                 <div className="flex flex-col justify-center min-w-0 flex-1">
+                    <div className="flex items-center gap-1.5 text-xs font-medium text-art-700 truncate group-hover:text-art-900 transition-colors">
+                         <Icons.MapPin className={`h-3.5 w-3.5 flex-shrink-0 ${theme.icon}`} />
+                         <span className="truncate">{data.location}</span>
+                    </div>
+                 </div>
+                 
+                 {/* Right: Prize or Tags */}
+                 {data.prizeMoney ? (
+                     <div className="flex flex-col justify-center items-end border-l border-art-100 pl-3 min-w-0">
+                        <div className={`flex items-center justify-end gap-1.5 text-xs font-bold truncate w-full ${theme.moneyColor}`}>
+                             <span className="truncate">{data.prizeMoney}</span>
+                             <Icons.Trophy className={`h-3.5 w-3.5 flex-shrink-0 ${theme.icon}`} />
+                        </div>
+                     </div>
+                 ) : (
+                    <div className="flex flex-col justify-center items-end border-l border-art-100 pl-3 min-w-0">
+                         <div className="flex gap-1 overflow-hidden justify-end w-full">
+                            {data.tags.slice(0, 2).map(tag => (
+                                <span key={tag} className="text-[9px] bg-art-50 px-1.5 py-0.5 rounded text-art-500 truncate border border-art-100 group-hover:border-art-300 transition-colors">
+                                    {tag}
+                                </span>
+                            ))}
+                         </div>
+                    </div>
+                 )}
+            </div>
+
+        </div>
+      </div>
+    </div>
+  );
+};
+
+export default OpportunityCard;
