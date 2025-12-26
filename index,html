@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="de">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#111827" />
+    
+    <!-- Primary Meta Tags -->
+    <title>Kunstpreiskalender | Preise, Stipendien & Residenzen für Künstler</title>
+    <meta name="title" content="Kunstpreiskalender | Preise, Stipendien & Residenzen für Künstler">
+    <meta name="description" content="Der kuratierte Kalender für professionelle Künstler. Finden Sie täglich aktuelle Kunstpreise, Wettbewerbe, Stipendien und Residenzen weltweit. Mit KI-Bewerbungsassistent.">
+    <meta name="keywords" content="Kunstpreise, Künstlerförderung, Stipendien Kunst, Artist Residencies, Kunstwettbewerbe, Art Grants, Atelierförderung">
+    <meta name="author" content="Atelier Verlag Ursula Fritzsche KG">
+    <meta name="robots" content="index, follow">
+    <link rel="canonical" href="https://www.kunstpreiskalender.de/" />
+    <link rel="manifest" href="/manifest.json" />
+
+    <!-- Open Graph / Facebook / WhatsApp -->
+    <meta property="og:type" content="website">
+    <meta property="og:url" content="https://www.kunstpreiskalender.de/">
+    <meta property="og:title" content="Kunstpreiskalender | Fördermöglichkeiten für Künstler finden">
+    <meta property="og:description" content="Verpassen Sie keine Deadline mehr. Der professionelle Kalender für Kunstpreise, Stipendien und Residenzen.">
+    <meta property="og:image" content="https://www.kunstpreiskalender.de/og-image.jpg">
+
+    <!-- Twitter -->
+    <meta property="twitter:card" content="summary_large_image">
+    <meta property="twitter:url" content="https://www.kunstpreiskalender.de/">
+    <meta property="twitter:title" content="Kunstpreiskalender | Fördermöglichkeiten für Künstler finden">
+    <meta property="twitter:description" content="Verpassen Sie keine Deadline mehr. Der professionelle Kalender für Kunstpreise, Stipendien und Residenzen.">
+    <meta property="twitter:image" content="https://www.kunstpreiskalender.de/og-image.jpg">
+
+    <!-- Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,600;0,700;1,400&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+    
+    <!-- Favicon -->
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🏆</text></svg>">
+    
+    <!-- Tailwind CSS (via CDN als Fallback für Styling) -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+      tailwind.config = {
+        theme: {
+          extend: {
+            fontFamily: {
+              sans: ['Inter', 'sans-serif'],
+              serif: ['Playfair Display', 'serif'],
+            },
+            colors: {
+              art: {
+                50: '#f9fafb',
+                100: '#f3f4f6',
+                200: '#e5e7eb',
+                300: '#d1d5db',
+                400: '#9ca3af',
+                500: '#6b7280',
+                600: '#4b5563',
+                700: '#374151',
+                800: '#1f2937',
+                900: '#111827',
+              },
+              accent: {
+                gold: '#c5a059',
+                goldLight: '#e6c88a',
+                blue: '#0033cc',
+                platinum: '#e2e8f0',
+                platinumDark: '#475569',
+              }
+            },
+            animation: {
+              'fade-in': 'fadeIn 0.5s ease-out',
+            },
+            keyframes: {
+              fadeIn: {
+                '0%': { opacity: '0', transform: 'translateY(10px)' },
+                '100%': { opacity: '1', transform: 'translateY(0)' },
+              }
+            }
+          },
+        },
+      }
+    </script>
+    
+    <!-- Safety Shim for process.env -->
+    <script>
+      window.process = window.process || { env: {} };
+    </script>
+
+    <style>
+      body {
+        background-color: #f9fafb;
+        color: #111827;
+        background-image: radial-gradient(#e5e7eb 1px, transparent 1px);
+        background-size: 24px 24px;
+      }
+      .scrollbar-hide::-webkit-scrollbar {
+          display: none;
+      }
+      .scrollbar-hide {
+          -ms-overflow-style: none;
+          scrollbar-width: none;
+      }
+    </style>
+    
+    <script type="importmap">
+{
+  "imports": {
+    "react": "https://esm.sh/react@18.2.0",
+    "react-dom/client": "https://esm.sh/react-dom@18.2.0/client",
+    "react-dom": "https://esm.sh/react-dom@18.2.0",
+    "@google/genai": "https://esm.sh/@google/genai@0.1.1",
+    "lucide-react": "https://esm.sh/lucide-react@0.344.0",
+    "@supabase/supabase-js": "https://esm.sh/@supabase/supabase-js@2.39.7"
+
+}
+</script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/index.tsx"></script>
+  </body>
+</html>
